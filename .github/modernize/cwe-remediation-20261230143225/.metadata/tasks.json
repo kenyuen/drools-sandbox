@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Scoped remediation tasks for assessment report report-20261230143225.",
+  "tasks": [
+    {
+      "id": "001-setupBaseline",
+      "type": "setupBaseline",
+      "description": "Capture the pre-remediation source and test baseline.",
+      "reason": "The integration test phase requires a frozen source and test specification.",
+      "requirements": "Snapshot the project source, record existing test behavior, and freeze the mock-based dependency strategy for integration verification.",
+      "snapshotFolder": "src",
+      "dependencies": [],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "false",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "id": "002-transform-cwe-code-quality",
+      "type": "transform",
+      "description": "Remediate CWE-772 and CWE-789 resource and allocation risks. Addresses issues: Missing Release of Resource after Effective Lifetime (CWE-772); Memory Allocation with Excessive Size Value (CWE-789).",
+      "reason": "The assessment found unbounded rule input and KieSession cleanup gaps.",
+      "requirements": "Fix resource lifetime handling in EmailService and bound caller-supplied Drools rule input and generated-rule allocation in the scoped files.",
+      "skills": [
+        {
+          "name": "cwe-code-quality",
+          "location": "builtin"
+        }
+      ],
+      "dependencies": [],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "id": "003-transform-cwe-credentials-secrets",
+      "type": "transform",
+      "description": "Remediate CWE-259, CWE-732, and CWE-798 credential and permission findings. Addresses issues: Use of Hard-coded Password (CWE-259); Incorrect Permission Assignment for Critical Resource (CWE-732); Use of Hard-coded Credentials (CWE-798).",
+      "reason": "The assessment found statically configured datasource credentials and an exposed H2 console.",
+      "requirements": "Remove hard-coded datasource credentials and blank password usage, disable or restrict access to the H2 database console, and ensure datasource credentials are supplied through protected runtime configuration.",
+      "skills": [
+        {
+          "name": "cwe-credentials-secrets",
+          "location": "builtin"
+        }
+      ],
+      "dependencies": [
+        "002-transform-cwe-code-quality"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "id": "004-security-cve-and-cwe-validation",
+      "type": "security",
+      "description": "Validate remediation of the scoped CWE findings and dependency CVEs.",
+      "reason": "Security findings must be verified after code changes before further deployment activity.",
+      "requirements": "Scan dependencies for known CVEs, remediate vulnerable dependencies at the minimum patched version, and verify that the five scoped CWE findings no longer occur. Upgrade vulnerable dependencies to the minimum patched version; if a major upgrade is required, document breaking-change risk. Build and test the project after remediation.",
+      "skills": [
+        {
+          "name": "validate-cves-and-fix",
+          "location": "builtin"
+        }
+      ],
+      "dependencies": [
+        "003-transform-cwe-credentials-secrets"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "id": "005-integrationTest",
+      "type": "integrationTest",
+      "description": "Build integration tests for migrated Azure services and run post-migration verification",
+      "reason": "Mock-mode integration testing verifies the remediation without external infrastructure.",
+      "requirements": "Add or update integration tests for resource cleanup, rule-input bounds, runtime credential configuration, H2 console restriction, and database credential behavior. Use mock dependencies for external services.",
+      "dependencies": [
+        "001-setupBaseline",
+        "002-transform-cwe-code-quality",
+        "003-transform-cwe-credentials-secrets",
+        "004-security-cve-and-cwe-validation"
+      ]
+    }
+  ],
+  "metadata": {
+    "planName": "cwe-remediation-20261230143225",
+    "projectName": "drools-sandbox",
+    "language": "java",
+    "createdAt": "2026-12-30T20:35:11Z",
+    "version": "1.0"
+  }
+}
