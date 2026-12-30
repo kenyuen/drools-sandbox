@@ -56,7 +56,7 @@ public class EmailService {
 
         KieSession kieSession = kieBase.newKieSession();
         kieSession.insert(email);
-        int numberOfRulesFired = kieSession.fireAllRules();
+        kieSession.fireAllRules();
         kieSession.dispose();
 
         return email;
